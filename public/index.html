@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Request Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<div id="login-section">
+    <h2>Login</h2>
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p id="login-error" style="color:red;"></p>
+</div>
+
+<div id="dashboard-section" style="display:none;">
+    <h2 id="welcome"></h2>
+
+    <h3>All Requests</h3>
+
+    <input id="searchBox" placeholder="Search anything..." onkeyup="filterTable()" style="width:300px;margin-bottom:10px;">
+
+    <table id="requestTable" border="1" cellpadding="6">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Requester</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody id="requestBody"></tbody>
+    </table>
+</div>
+
+<script>
+async function login() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    const res = await fetch("/api/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+        document.getElementById("login-error").innerText = data.message;
+        return;
+    }
+
+    document.getElementById("login-section").style.display = "none";
+    document.getElementById("dashboard-section").style.display = "block";
+    document.getElementById("welcome").innerText = "Welcome, " + data.username;
+
+    loadRequests();
+}
+
+async function loadRequests() {
+    const res = await fetch("/api/requests");
+    const data = await res.json();
+
+    let rows = "";
+    data.forEach(r => {
+        rows += `<tr>
+            <td>${r.id}</td>
+            <td>${r.requester}</td>
+            <td>${r.date}</td>
+            <td>${r.status}</td>
+            <td>${r.description}</td>
+        </tr>`;
+    });
+
+    document.getElementById("requestBody").innerHTML = rows;
+}
+
+function filterTable() {
+    const q = document.getElementById("searchBox").value.toLowerCase();
+    const rows = document.querySelectorAll("#requestTable tbody tr");
+
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(q) ? "" : "none";
+    });
+}
+</script>
+
+</body>
+</html>
